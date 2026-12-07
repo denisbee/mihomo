@@ -1,0 +1,7 @@
+# only debian/ goes into the context; origtargz fetches the upstream source
+*
+!debian
+debian/.debhelper
+debian/.gocache
+debian/build
+debian/mihomo

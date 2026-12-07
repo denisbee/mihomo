@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+# dh_installsystemd --no-start also drops the stop-on-remove snippet,
+# so stop the daemon here.
+if [ -z "$DPKG_ROOT" ] && [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+	deb-systemd-invoke stop mihomo.service >/dev/null || true
+fi
+
+#DEBHELPER#
+
+exit 0

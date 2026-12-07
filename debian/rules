@@ -1,0 +1,80 @@
+#!/usr/bin/make -f
+# Build mihomo as a static Go binary, the same way upstream's Makefile does
+# for release assets (CGO off, with_gvisor tag, stripped, trimpath).
+#
+# Overridable from the environment:
+#   GO=/usr/lib/go-1.24/bin/go   use a non-default Go toolchain
+#   GOPROXY / GOFLAGS / GOMODCACHE   module download settings (network needed
+#                                     unless a vendor/ dir or warm modcache exists)
+#   MIHOMO_TAGS="with_gvisor"     Go build tags
+
+include /usr/share/dpkg/pkg-info.mk
+include /usr/share/dpkg/architecture.mk
+
+GO          ?= go
+MIHOMO_TAGS ?= with_gvisor
+
+# Debian arch -> Go arch (CGO is off, so cross builds just work:
+#   dpkg-buildpackage -b -us -uc -a arm64 -d)
+goarch.amd64    := amd64
+goarch.arm64    := arm64
+goarch.armhf    := arm
+goarch.armel    := arm
+goarch.i386     := 386
+goarch.riscv64  := riscv64
+goarch.ppc64el  := ppc64le
+goarch.s390x    := s390x
+goarch.mips64el := mips64le
+goarch.mipsel   := mipsle
+goarch.loong64  := loong64
+GOARCH := $(goarch.$(DEB_HOST_ARCH))
+ifeq ($(GOARCH),)
+$(error unsupported architecture $(DEB_HOST_ARCH))
+endif
+ifeq ($(DEB_HOST_ARCH),armhf)
+export GOARM := 7
+endif
+ifeq ($(DEB_HOST_ARCH),armel)
+export GOARM := 5
+endif
+# amd64: v1 baseline = upstream's "compatible" build; set GOAMD64=v3 for the fast one
+export GOAMD64 ?= v1
+export GOOS        := linux
+export GOARCH
+export CGO_ENABLED := 0
+export GOCACHE     := $(CURDIR)/debian/.gocache
+export GOTOOLCHAIN ?= local
+
+BUILDTIME := $(shell LC_ALL=C date -u -d @$(SOURCE_DATE_EPOCH))
+LDFLAGS := -X 'github.com/metacubex/mihomo/constant.Version=v$(DEB_VERSION_UPSTREAM)' \
+           -X 'github.com/metacubex/mihomo/constant.BuildTime=$(BUILDTIME)' \
+           -w -s -buildid=
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(GO) version
+	$(GO) build -v -trimpath -buildvcs=false -tags '$(MIHOMO_TAGS)' \
+		-ldflags "$(LDFLAGS)" -o debian/build/mihomo .
+
+# Upstream's test suite needs network access and docker; skip it.
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -D -m 0755 debian/build/mihomo debian/mihomo/usr/bin/mihomo
+
+override_dh_auto_clean:
+	rm -rf debian/build
+	[ ! -d debian/.gocache ] || { chmod -R u+w debian/.gocache; rm -rf debian/.gocache; }
+
+# The mihomo service is enabled but not started on first install: start it
+# once you've reviewed /etc/mihomo/config.yaml.
+override_dh_installsystemd:
+	dh_installsystemd --name=mihomo --no-start --restart-after-upgrade
+
+# Already stripped via -w -s; Go binaries confuse dwz; the binary is static
+# (no shlibs). All of these would also need foreign binutils in cross builds.
+override_dh_strip override_dh_dwz override_dh_makeshlibs override_dh_shlibdeps:

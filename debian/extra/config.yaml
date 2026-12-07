@@ -1,0 +1,153 @@
+# /etc/mihomo/config.yaml — default config shipped by the Debian package.
+# Docs: https://wiki.metacubex.one/en/config/   Full reference: /usr/share/doc/mihomo/examples/
+# Home/working dir is /var/lib/mihomo (relative paths resolve there).
+# Apply changes with: systemctl reload mihomo
+
+# HTTP + SOCKS5 proxy on localhost. Point apps at 127.0.0.1:7890,
+# or enable the tun: section below for system-wide routing.
+mixed-port: 7890
+allow-lan: false
+bind-address: "127.0.0.1"
+mode: rule
+log-level: info
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+find-process-mode: off
+geo-auto-update: false
+
+# Control API. The unix socket needs no secret (only root/mihomo can open it). For a web dashboard
+# (metacubexd, zashboard) also enable the TCP controller with a secret:
+external-controller-unix: /run/mihomo/mihomo.sock
+# external-controller: 127.0.0.1:9090
+# secret: "generate-me: openssl rand -hex 16"
+
+profile:
+  store-selected: true    # remember manual choices in the PROXY group
+  store-fake-ip: true
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+  # resolves the proxy servers' own hostnames (must work without a proxy)
+  proxy-server-nameserver:
+    - system
+    - https://1.1.1.1/dns-query
+  # resolves the hosts of DIRECT connections, as apps without mihomo would
+  direct-nameserver:
+    - system
+  # bootstraps the DoH servers below
+  default-nameserver:
+    - system
+  # everything else is resolved through the selected proxy (respect-rules)
+  respect-rules: true
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+  nameserver-policy:
+    "+.ru,+.su,+.xn--p1ai": system
+
+# System-wide routing. Needs CAP_NET_ADMIN (granted by mihomo.service).
+tun:
+  enable: false
+  stack: mixed
+  auto-route: true
+  auto-redirect: false
+  auto-detect-interface: true
+  strict-route: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+# Free node lists: the black lists of igareck/vpn-configs-for-russia (they share
+# almost no servers), one provider each. mihomo downloads them itself, every
+# hour, keeps a copy in ./providers/ and uses it if a download fails.
+# If raw.githubusercontent.com is blocked for you, use a mirror (same file names):
+#   https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/<file>
+#   https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/<file>
+# or download through the nodes with proxy: PROXY.
+x-free-list: &free-list
+  type: http
+  interval: 3600
+  proxy: DIRECT
+  # Filters: filter / exclude-filter (regex on names), exclude-type (protocols,
+  # e.g. "vmess|ss").
+  health-check:              # its interval is the one used: groups' intervals
+    enable: true             # only apply to providers without a health check
+    url: https://www.gstatic.com/generate_204
+    interval: 60
+    timeout: 5000
+    lazy: true
+    expected-status: 204
+
+# The suffix keeps node names unique: the lists reuse them.
+proxy-providers:
+  black-vless:
+    <<: *free-list
+    url: https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt
+    path: ./providers/black-vless.txt
+    override: {additional-suffix: " ·vless"}
+  black-ss-all:              # VMess, Trojan, Hysteria2
+    <<: *free-list
+    url: https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_SS%2BAll_RUS.txt
+    path: ./providers/black-ss-all.txt
+    override: {additional-suffix: " ·ss-all"}
+  black-ss:                  # plain Shadowsocks
+    <<: *free-list
+    url: https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_SS_WEAK_DPI_RUS.txt
+    path: ./providers/black-ss.txt
+    override: {additional-suffix: " ·ss"}
+
+proxy-groups:
+  # lowest-latency working node, re-tested every minute; moves to a node
+  # that is 50 ms faster, re-tests at once after 3 failed connections
+  - name: auto
+    type: url-test
+    use: [black-vless, black-ss-all, black-ss]
+    url: https://www.gstatic.com/generate_204
+    interval: 60
+    tolerance: 50
+    max-failed-times: 3
+    timeout: 5000
+    lazy: false
+  # switch only when the current node dies
+  - name: fallback
+    type: fallback
+    use: [black-vless, black-ss-all, black-ss]
+    url: https://www.gstatic.com/generate_204
+    interval: 60
+    max-failed-times: 3
+    timeout: 5000
+  # what traffic actually uses; pick manually via the API/dashboard
+  - name: PROXY
+    type: select
+    proxies: [auto, fallback, DIRECT]
+    use: [black-vless, black-ss-all, black-ss]
+
+rules:
+  # local networks
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  # Russian domains go direct: many RU services block foreign/VPN IPs.
+  # Remove these if you're outside Russia or want everything proxied.
+  - DOMAIN-SUFFIX,ru,DIRECT
+  - DOMAIN-SUFFIX,su,DIRECT
+  - DOMAIN-SUFFIX,xn--p1ai,DIRECT
+  # everything else
+  - MATCH,PROXY

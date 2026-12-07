@@ -1,0 +1,10 @@
+# /etc/default/mihomo — read by mihomo.service.
+# After editing:  systemctl restart mihomo
+# The node lists are in /etc/mihomo/config.yaml (proxy-providers).
+
+# Config file (mihomo's home/working dir is always /var/lib/mihomo;
+# relative paths in the config, e.g. ./providers/..., resolve there).
+MIHOMO_CONFIG=/etc/mihomo/config.yaml
+
+# Extra command-line flags, e.g. "-ext-ctl 127.0.0.1:9090 -secret xyz"
+MIHOMO_OPTS=""

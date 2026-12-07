@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+	if ! getent passwd mihomo >/dev/null; then
+		adduser --system --group --quiet --home /var/lib/mihomo \
+			--no-create-home --shell /usr/sbin/nologin \
+			--gecos "mihomo proxy daemon" mihomo
+	fi
+	install -d -o mihomo -g mihomo -m 0750 /var/lib/mihomo /var/lib/mihomo/providers
+
+	# config may later hold secrets/credentials: root:mihomo 0640
+	for f in /etc/mihomo /etc/mihomo/config.yaml; do
+		[ -e "$f" ] || continue
+		dpkg-statoverride --list "$f" >/dev/null 2>&1 && continue
+		chgrp mihomo "$f"
+		if [ -d "$f" ]; then chmod 0750 "$f"; else chmod 0640 "$f"; fi
+	done
+
+	# 1.19.34-1~bee5 dropped the subscription updater (mihomo downloads the
+	# lists itself): stop it and forget its enabled timer
+	if [ -z "$DPKG_ROOT" ] && [ -n "$2" ] && dpkg --compare-versions "$2" lt "1.19.34-1~bee5"; then
+		if [ -d /run/systemd/system ]; then
+			deb-systemd-invoke stop mihomo-update-subscription.timer mihomo-update-subscription.service >/dev/null || true
+		fi
+		deb-systemd-helper purge mihomo-update-subscription.timer mihomo-update-subscription.service >/dev/null || true
+	fi
+fi
+
+#DEBHELPER#
+
+exit 0

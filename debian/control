@@ -1,0 +1,26 @@
+Source: mihomo
+Section: net
+Priority: optional
+Maintainer: Denis Bezrodnykh <denis.bee@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               golang-go (>= 2:1.21~),
+               ca-certificates,
+Standards-Version: 4.6.2
+Homepage: https://github.com/MetaCubeX/mihomo
+Vcs-Browser: https://github.com/denisbee/mihomo/tree/debian
+Vcs-Git: https://github.com/denisbee/mihomo.git -b debian
+Rules-Requires-Root: no
+
+Package: mihomo
+Architecture: any
+Depends: adduser,
+         ca-certificates,
+         ${misc:Depends},
+Description: rule-based proxy/tunnel daemon (Clash.Meta core)
+ mihomo (formerly Clash.Meta) is a rule-based tunnel supporting VLESS
+ (Reality, XTLS Vision, XHTTP), VMess, Trojan, Shadowsocks, Hysteria2,
+ TUIC, WireGuard and more, with a TUN mode for system-wide routing.
+ .
+ This package runs mihomo as a hardened systemd service under its own
+ system user. The default config downloads public node lists with mihomo's
+ own proxy providers and picks the fastest working node.

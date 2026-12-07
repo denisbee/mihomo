@@ -1,0 +1,2 @@
+# build output, not source: bin/ (upstream's Makefile), debian/build, debian/.gocache
+extend-diff-ignore = "^(bin|debian/build|debian/\.gocache)/"

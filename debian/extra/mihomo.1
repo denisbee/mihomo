@@ -1,0 +1,93 @@
+.TH MIHOMO 1 "December 2026" "mihomo" "User Commands"
+.SH NAME
+mihomo \- rule-based proxy/tunnel daemon (Clash.Meta core)
+.SH SYNOPSIS
+.B mihomo
+.RB [ \-d
+.IR dir ]
+.RB [ \-f
+.IR file ]
+.RB [ \-t ]
+.RB [ \-v ]
+.RI [ option ...]
+.SH DESCRIPTION
+.B mihomo
+reads a YAML configuration (proxies, proxy providers, groups, rules, DNS,
+TUN) and serves HTTP/SOCKS proxies or a TUN device that route traffic by rule.
+The configuration reference is at
+.UR https://wiki.metacubex.one/en/config/
+.UE ;
+an annotated example is in
+.IR /usr/share/doc/mihomo/examples/config.yaml .
+.PP
+On Debian it normally runs as
+.BR mihomo.service ,
+see
+.IR /usr/share/doc/mihomo/README.Debian .
+.SH OPTIONS
+.TP
+.BI \-d " dir"
+Home directory: cache, providers and geo data; relative paths in the config
+resolve here (\fB$CLASH_HOME_DIR\fR).
+.TP
+.BI \-f " file"
+Configuration file, default \fIdir\fR/config.yaml; \fB\-\fR reads stdin
+(\fB$CLASH_CONFIG_FILE\fR).
+.TP
+.BI \-config " base64"
+Configuration as a base64 string (\fB$CLASH_CONFIG_STRING\fR).
+.TP
+.B \-t
+Test the configuration and exit.
+.TP
+.B \-v
+Print the version and exit.
+.TP
+.B \-m
+Use the geodata (dat) format instead of mmdb.
+.TP
+.BI \-ext\-ctl " addr"
+Override external-controller (\fB$CLASH_OVERRIDE_EXTERNAL_CONTROLLER\fR).
+.TP
+.BI \-ext\-ctl\-tls " addr"
+Override external-controller-tls.
+.TP
+.BI \-ext\-ctl\-unix " path"
+Override external-controller-unix.
+.TP
+.BI \-ext\-ctl\-routing\-mark " mark"
+Override the routing mark of controller connections.
+.TP
+.BI \-ext\-ui " dir"
+Override external-ui (\fB$CLASH_OVERRIDE_EXTERNAL_UI_DIR\fR).
+.TP
+.BI \-secret " string"
+Override the API secret (\fB$CLASH_OVERRIDE_SECRET\fR).
+.TP
+.BI \-age\-secret\-key " key"
+age key to decrypt an encrypted configuration (\fB$CLASH_AGE_SECRET_KEY\fR).
+.TP
+.BI \-post\-up " cmd"
+Shell command run after start (\fB$CLASH_POST_UP\fR).
+.TP
+.BI \-post\-down " cmd"
+Shell command run on shutdown (\fB$CLASH_POST_DOWN\fR).
+.SH SIGNALS
+.TP
+.B SIGHUP
+Re-read the configuration file (used by \fBsystemctl reload mihomo\fR).
+.TP
+.BR SIGINT ", " SIGTERM
+Shut down.
+.SH FILES
+.TP
+.I /etc/mihomo/config.yaml
+Configuration used by mihomo.service.
+.TP
+.I /etc/default/mihomo
+Flags (\fBMIHOMO_OPTS\fR) and environment for mihomo.service.
+.TP
+.I /var/lib/mihomo
+Home directory of mihomo.service.
+.SH SEE ALSO
+.BR mihomo\-update\-subscription (8)

@@ -1,0 +1,10 @@
+# build output (dpkg-buildpackage after origtargz --unpack)
+/.debhelper/
+/.gocache/
+/build/
+/mihomo/
+/debhelper-build-stamp
+/files
+/*.debhelper
+/*.debhelper.log
+/*.substvars

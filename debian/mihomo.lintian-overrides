@@ -1,0 +1,4 @@
+# Go binary built with CGO_ENABLED=0, static like upstream's release builds.
+# (lintian only exempts Go when it sees the source's Build-Depends, which a
+# binary-only build doesn't provide.)
+mihomo: statically-linked-binary [usr/bin/mihomo]

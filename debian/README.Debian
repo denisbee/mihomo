@@ -1,0 +1,107 @@
+mihomo for Debian
+=================
+
+Layout
+------
+  /usr/bin/mihomo                         daemon
+  /etc/mihomo/config.yaml                 config (conffile, root:mihomo 0640)
+  /etc/default/mihomo                     daemon flags
+  /var/lib/mihomo                         home dir: cache.db, providers/ (the
+                                          downloaded node lists), geo data
+  /run/mihomo/mihomo.sock                 control API (unix socket)
+
+Units
+-----
+  mihomo.service                          the proxy; enabled, NOT started on
+                                          first install
+
+First start
+-----------
+  sudoedit /etc/mihomo/config.yaml        # proxy-providers: the node lists
+  sudo systemctl start mihomo
+  journalctl -u mihomo -n 30              # "[Provider] ..." lines
+  curl -x http://127.0.0.1:7890 https://ifconfig.me
+
+mihomo downloads each node list itself (proxy-providers with type: http) at
+start and then every interval, keeps a copy in /var/lib/mihomo/providers/
+and uses it when a later download fails. With no copy yet and a failed first
+download (e.g. GitHub blocked), the auto/fallback groups hold only COMPATIBLE
+(= DIRECT), so traffic is NOT proxied until a retry succeeds (after 10 s,
+then backing off): use a mirror URL or `proxy: PROXY` then.
+
+Per list: filter / exclude-filter (regex on node names) and exclude-type
+(protocols).
+
+System-wide (TUN) mode: set tun.enable: true in /etc/mihomo/config.yaml and
+`systemctl restart mihomo`. With TUN on, the host's own traffic (apt, docker
+builds) goes through mihomo too; mihomo's own list downloads (proxy: DIRECT)
+don't.
+
+TUN and systemd-resolved: resolved sends queries for a link's DNS servers on
+a socket pinned to that link, so they bypass the TUN. Names then resolve
+outside mihomo in plain text (blocked names may not resolve at all), and
+mihomo sees bare IPs, so domain rules (.ru DIRECT) don't match. Programs that
+query a DNS server directly do go through the TUN, so point /etc/resolv.conf
+at resolved's list of upstream servers instead of the 127.0.0.53 stub:
+  sudo ln -sf ../run/systemd/resolve/resolv.conf /etc/resolv.conf
+  # undo: sudo ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+This needs `hosts: files dns` in /etc/nsswitch.conf (drop `resolve` if it is
+listed). With Docker, recreate the container afterwards
+so the containers get the new file. Don't give resolved global DNS servers
+instead: mihomo's `system` nameserver reads /etc/resolv.conf, and through the
+stub its queries would loop back into the TUN.
+
+Control API
+-----------
+  sudo curl --unix-socket /run/mihomo/mihomo.sock http://localhost/proxies/PROXY
+  sudo curl --unix-socket /run/mihomo/mihomo.sock -X PUT \
+       -d '{"name":"auto"}' http://localhost/proxies/PROXY
+
+Source
+------
+Three branches of https://github.com/denisbee/mihomo:
+  main     upstream mihomo (github.com/MetaCubeX/mihomo), unchanged
+  bee      an upstream release plus our changes as commits: the upstream
+           source of this package (debian/watch)
+  debian   debian/ only: this packaging
+The version is bee's `git describe --tags` with dots plus the Debian
+revision: 1.19.34.6.g279c6a41-1 is v1.19.34 plus 6 commits, the last one
+279c6a41. debian/watch names that version and that commit: uscan downloads
+GitHub's zip of the commit, never a branch tip, and repacks it as .tar.xz.
+
+Building
+--------
+In a directory that holds only debian/ (a checkout of the debian branch):
+  origtargz --unpack                      # fetch and unpack the upstream
+                                          # source the version names
+  dpkg-buildpackage -b -us -uc            # needs Go >= 1.21 and network for
+                                          # modules (or a warm GOMODCACHE)
+  origtargz --clean                       # back to debian/ only
+  GO=/usr/lib/go-1.24/bin/go dpkg-buildpackage -b -us -uc -d
+  dpkg-buildpackage -b -us -uc -a arm64 -d     # cross build (CGO is off)
+  GOAMD64=v3 dpkg-buildpackage -b -us -uc     # = upstream non-"compatible" build
+origtargz uses ../mihomo_<version>.orig.tar.xz if it is there and otherwise
+runs uscan (debian/watch).
+
+New commits on bee, or bee rebased onto a new upstream release (git fetch
+upstream --tags; git rebase vX.Y.Z): push bee, then on the debian branch
+  git describe --tags bee                 # v1.19.34-7-gabcd1234
+  dch -v 1.19.34.7.gabcd1234-1 "New upstream snapshot: ..."
+and put the same version and commit into debian/watch:
+  opts="searchmode=plain, uversionmangle=s/.*/1.19.34.7.gabcd1234/" \
+  https://github.com/denisbee/mihomo/tree/abcd1234/ ...
+`uscan --report` then says "up to date". A packaging-only change bumps the
+Debian revision (-2) and leaves debian/watch alone.
+
+Docker
+------
+debian/docker/Dockerfile builds this package and installs it into
+debian:stable-slim; the image runs mihomo as user mihomo with /var/lib/mihomo
+as its home. The build context is the debian branch, and origtargz fetches
+the source. Compose can build it straight from the repository:
+  build:
+    context: https://github.com/denisbee/mihomo.git#debian
+    dockerfile: debian/docker/Dockerfile
+Run it on the host network with named volumes for /var/lib/mihomo (state, the
+downloaded lists) and /run/mihomo (API socket); for TUN mode also user root,
+cap_add NET_ADMIN and the device /dev/net/tun.
