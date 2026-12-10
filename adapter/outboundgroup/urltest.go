@@ -117,14 +117,14 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 
 		fast := proxies[0]
 		minDelay := fast.LastDelayForTestUrl(u.testUrl)
-		fastNotExist := true
+		var current C.Proxy // the node in use, as the current proxy list has it
 
-		for _, proxy := range proxies[1:] {
+		for i, proxy := range proxies {
 			if u.fastNode != nil && proxy.Name() == u.fastNode.Name() {
-				fastNotExist = false
+				current = proxy
 			}
 
-			if !proxy.AliveForTestUrl(u.testUrl) {
+			if i == 0 || !proxy.AliveForTestUrl(u.testUrl) {
 				continue
 			}
 
@@ -135,8 +135,13 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 			}
 
 		}
-		// tolerance
-		if u.fastNode == nil || fastNotExist || !u.fastNode.AliveForTestUrl(u.testUrl) || u.fastNode.LastDelayForTestUrl(u.testUrl) > fast.LastDelayForTestUrl(u.testUrl)+u.tolerance {
+		// a provider reload builds new proxies: follow the node in use to its
+		// new proxy, which keeps being health-checked
+		if current != nil {
+			u.fastNode = current
+		}
+		// tolerance, in uint32: the delay of an untested node is 0xffff
+		if current == nil || !u.fastNode.AliveForTestUrl(u.testUrl) || uint32(u.fastNode.LastDelayForTestUrl(u.testUrl)) > uint32(fast.LastDelayForTestUrl(u.testUrl))+uint32(u.tolerance) {
 			u.fastNode = fast
 		}
 		return u.fastNode, nil
