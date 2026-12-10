@@ -12,6 +12,7 @@ import (
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
@@ -100,7 +101,7 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 			logMetadataErr(metadata, rule, proxyAdapter, err)
 			return nil, err
 		}
-		logMetadata(metadata, rule, conn)
+		d.logDial(metadata, rule, conn)
 
 		conn = statistic.NewTCPTracker(conn, statistic.DefaultManager, metadata, rule, 0, 0, false)
 
@@ -119,7 +120,7 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 			logMetadataErr(metadata, rule, proxyAdapter, err)
 			return nil, err
 		}
-		logMetadata(metadata, rule, packetConn)
+		d.logDial(metadata, rule, packetConn)
 
 		packetConn = statistic.NewUDPTracker(packetConn, statistic.DefaultManager, metadata, rule, 0, 0, false)
 
@@ -181,9 +182,21 @@ func (d *DNSDialer) ListenPacket(ctx context.Context, network, addr string) (net
 		logMetadataErr(metadata, rule, proxyAdapter, err)
 		return nil, err
 	}
-	logMetadata(metadata, rule, packetConn)
+	d.logDial(metadata, rule, packetConn)
 
 	packetConn = statistic.NewUDPTracker(packetConn, statistic.DefaultManager, metadata, rule, 0, 0, false)
 
 	return packetConn, nil
+}
+
+// logDial logs a connection to a DNS server. A dialer pinned to a proxy object
+// (an outbound's own resolver, e.g. WireGuard/MASQUE remote-dns-resolve) is
+// never rule-matched and dials for every query: log that at debug level as
+// using the proxy, not as "doesn't match any rule". Errors stay warnings.
+func (d *DNSDialer) logDial(metadata *C.Metadata, rule C.Rule, conn C.Connection) {
+	if d.proxyAdapter == nil {
+		logMetadata(metadata, rule, conn)
+		return
+	}
+	log.Debugln("[%s] %s --> %s using %s", strings.ToUpper(metadata.NetWork.String()), metadata.SourceDetail(), metadata.RemoteAddress(), conn.Chains().String())
 }
