@@ -283,6 +283,44 @@ func (p *Proxy) URLTest(ctx context.Context, url string, expectedStatus utils.In
 	return
 }
 
+// CarryOverHealth copies the health-check results of old proxies to the new
+// proxies that are the same node (name, type and server address). Reloading a
+// provider builds new proxies, which would otherwise all count as untested.
+func CarryOverHealth(old, proxies []C.Proxy) {
+	if len(old) == 0 {
+		return
+	}
+
+	prev := make(map[string]*Proxy, len(old))
+	for _, p := range old {
+		if o, ok := p.(*Proxy); ok {
+			prev[o.Name()] = o
+		}
+	}
+
+	for _, p := range proxies {
+		n, ok := p.(*Proxy)
+		if !ok {
+			continue
+		}
+		if o := prev[n.Name()]; o != nil && o != n && o.Type() == n.Type() && o.Addr() == n.Addr() {
+			n.copyHealth(o)
+		}
+	}
+}
+
+func (p *Proxy) copyHealth(o *Proxy) {
+	p.alive.Store(o.alive.Load())
+	p.history.Put(o.history.Copy()...)
+	o.extra.Range(func(url string, s *internalProxyState) bool {
+		state := &internalProxyState{history: queue.New[C.DelayHistory](defaultHistoriesNum)}
+		state.alive.Store(s.alive.Load())
+		state.history.Put(s.history.Copy()...)
+		p.extra.Store(url, state)
+		return true
+	})
+}
+
 func NewProxy(adapter C.ProxyAdapter) *Proxy {
 	return &Proxy{
 		ProxyAdapter: adapter,

@@ -100,9 +100,21 @@ func (bp *baseProvider) RegisterHealthCheckTask(url string, expectedStatus utils
 	bp.healthCheck.registerHealthCheckTask(url, expectedStatus, filter, interval)
 }
 
+// lastProxies holds each provider's latest proxies by provider name, so that a
+// config reload, which builds new providers, also keeps the health-check results.
+var lastProxies sync.Map
+
 func (bp *baseProvider) setProxies(proxies []C.Proxy) {
 	bp.mutex.Lock()
 	defer bp.mutex.Unlock()
+	old := bp.proxies
+	if len(old) == 0 {
+		if last, ok := lastProxies.Load(bp.name); ok {
+			old = last.([]C.Proxy)
+		}
+	}
+	adapter.CarryOverHealth(old, proxies)
+	lastProxies.Store(bp.name, proxies)
 	bp.proxies = proxies
 	bp.version += 1
 	bp.healthCheck.setProxies(proxies)
