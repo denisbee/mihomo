@@ -72,6 +72,8 @@ GitHub's zip of the commit, never a branch tip, and repacks it as .tar.xz.
 Changes in bee (git log v1.19.34..bee):
   - a list refresh or config reload keeps the nodes' health-check results (it
     sent traffic to untested, mostly dead nodes for a minute or two)
+  - url-test keeps its node across reloads (uint16 overflow in the tolerance
+    check)
 
 Building
 --------
