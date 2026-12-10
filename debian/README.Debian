@@ -74,6 +74,8 @@ Changes in bee (git log v1.19.34..bee):
     sent traffic to untested, mostly dead nodes for a minute or two)
   - url-test keeps its node across reloads (uint16 overflow in the tolerance
     check)
+  - an outbound's own DNS queries (WARP remote DNS) are logged at debug level,
+    as using that proxy, not "doesn't match any rule"
 
 Building
 --------
