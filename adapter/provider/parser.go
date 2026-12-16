@@ -34,6 +34,7 @@ type proxyProviderSchema struct {
 	Filter        string           `provider:"filter,omitempty"`
 	ExcludeFilter string           `provider:"exclude-filter,omitempty"`
 	ExcludeType   string           `provider:"exclude-type,omitempty"`
+	ExcludeExpr   []ExcludeExpr    `provider:"exclude-expr,omitempty"`
 	DialerProxy   string           `provider:"dialer-proxy,omitempty"`
 	SizeLimit     int64            `provider:"size-limit,omitempty"`
 	Payload       []map[string]any `provider:"payload,omitempty"`
@@ -70,7 +71,7 @@ func ParseProxyProvider(name string, mapping map[string]any, tunnel C.Tunnel) (P
 	}
 	hc := NewHealthCheck([]C.Proxy{}, schema.HealthCheck.URL, uint(schema.HealthCheck.TestTimeout), hcInterval, schema.HealthCheck.Lazy, expectedStatus)
 
-	parser, err := NewProxiesParser(name, tunnel, schema.Filter, schema.ExcludeFilter, schema.ExcludeType, schema.DialerProxy, schema.Override, schema.AgeSecretKey)
+	parser, err := NewProxiesParser(name, tunnel, schema.Filter, schema.ExcludeFilter, schema.ExcludeType, schema.ExcludeExpr, schema.DialerProxy, schema.Override, schema.AgeSecretKey)
 	if err != nil {
 		return nil, err
 	}

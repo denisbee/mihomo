@@ -353,7 +353,7 @@ func (cp *CompatibleProvider) Close() error {
 	return cp.compatibleProvider.Close()
 }
 
-func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilter string, excludeType string, dialerProxy string, override overrideSchema, ageSecretKey string) (resource.Parser[[]C.Proxy], error) {
+func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilter string, excludeType string, excludeExpr []ExcludeExpr, dialerProxy string, override overrideSchema, ageSecretKey string) (resource.Parser[[]C.Proxy], error) {
 	var excludeTypeArray []string
 	if excludeType != "" {
 		excludeTypeArray = strings.Split(excludeType, "|")
@@ -444,6 +444,15 @@ func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilt
 				if len(filter) > 0 {
 					if mat, _ := filterReg.MatchString(name); !mat {
 						continue
+					}
+				}
+				for _, expr := range excludeExpr {
+					mat, err := expr.Match(mapping)
+					if err != nil {
+						log.Warnln("[Provider] %s: exclude-expr %q on proxy %d (%s): %s", pdName, expr.String(), idx, name, err)
+					}
+					if mat {
+						continue LOOP1
 					}
 				}
 				if _, ok := proxiesSet[name]; ok {
