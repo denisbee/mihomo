@@ -1,3 +1,10 @@
+mihomo (1.19.34.4.gf099bcd8-1) unstable; urgency=medium
+
+  * New upstream snapshot: skip a proxy that fails to parse instead of failing
+    the whole provider; one broken entry emptied a 2000-node list.
+
+ -- Denis Bezrodnykh <denis.bee@gmail.com>  Wed, 16 Dec 2026 13:32:00 +0300
+
 mihomo (1.19.34.3.g9bc2c179-1) unstable; urgency=medium
 
   * New upstream snapshot: log an outbound's own DNS queries (WARP/WireGuard

@@ -30,7 +30,7 @@ download (e.g. GitHub blocked), the auto/fallback groups hold only COMPATIBLE
 then backing off): use a mirror URL or `proxy: PROXY` then.
 
 Per list: filter / exclude-filter (regex on node names) and exclude-type
-(protocols).
+(protocols). A node that fails to parse is skipped with a warning.
 
 System-wide (TUN) mode: set tun.enable: true in /etc/mihomo/config.yaml and
 `systemctl restart mihomo`. With TUN on, the host's own traffic (apt, docker
@@ -76,6 +76,8 @@ Changes in bee (git log v1.19.34..bee):
     check)
   - an outbound's own DNS queries (WARP remote DNS) are logged at debug level,
     as using that proxy, not "doesn't match any rule"
+  - one broken entry in a list is skipped with a warning instead of failing
+    the whole list
 
 Building
 --------
