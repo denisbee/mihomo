@@ -241,10 +241,11 @@ func RegisterGeoUpdater() {
 		ticker := time.NewTicker(time.Duration(updateInterval) * time.Hour)
 		defer ticker.Stop()
 
+		// an error here or a failed first update must not end the loop: the
+		// next tick retries, otherwise updates stop until a restart
 		lastUpdate, err := getUpdateTime()
 		if err != nil {
-			log.Errorln("[GEO] Get GEO database update time error: %s", err.Error())
-			return
+			log.Warnln("[GEO] Get GEO database update time error: %s", err.Error())
 		}
 
 		log.Infoln("[GEO] last update time %s", lastUpdate)
@@ -252,7 +253,6 @@ func RegisterGeoUpdater() {
 			log.Infoln("[GEO] Database has not been updated for %v, update now", time.Duration(updateInterval)*time.Hour)
 			if err := UpdateGeoDatabases(); err != nil {
 				log.Errorln("[GEO] Failed to update GEO database: %s", err.Error())
-				return
 			}
 		}
 
