@@ -29,8 +29,10 @@ download (e.g. GitHub blocked), the auto/fallback groups hold only COMPATIBLE
 (= DIRECT), so traffic is NOT proxied until a retry succeeds (after 10 s,
 then backing off): use a mirror URL or `proxy: PROXY` then.
 
-Per list: filter / exclude-filter (regex on node names) and exclude-type
-(protocols). A node that fails to parse is skipped with a warning.
+Per list: filter / exclude-filter (regex on node names), exclude-type
+(protocols) and exclude-expr (conditions on a node's settings, added in the
+bee branch, see Source; the default drops CDN-fronted nodes). A node that
+fails to parse is skipped with a warning.
 
 System-wide (TUN) mode: set tun.enable: true in /etc/mihomo/config.yaml and
 `systemctl restart mihomo`. With TUN on, the host's own traffic (apt, docker
@@ -78,6 +80,8 @@ Changes in bee (git log v1.19.34..bee):
     as using that proxy, not "doesn't match any rule"
   - one broken entry in a list is skipped with a warning instead of failing
     the whole list
+  - exclude-expr for providers: drop nodes by a condition on their settings
+    (transport...)
 
 Building
 --------

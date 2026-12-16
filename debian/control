@@ -23,4 +23,5 @@ Description: rule-based proxy/tunnel daemon (Clash.Meta core)
  .
  This package runs mihomo as a hardened systemd service under its own
  system user. The default config downloads public node lists with mihomo's
- own proxy providers and picks the fastest working node.
+ own proxy providers, drops CDN-fronted nodes with exclude-expr (a provider
+ filter added by this package) and picks the fastest working node.

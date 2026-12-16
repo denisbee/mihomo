@@ -77,8 +77,12 @@ x-free-list: &free-list
   type: http
   interval: 3600
   proxy: DIRECT
-  # Filters: filter / exclude-filter (regex on names), exclude-type (protocols,
-  # e.g. "vmess|ss").
+  # Drop CDN-fronted nodes (WebSocket/gRPC/httpupgrade with TLS, not Reality):
+  # none answered from a Russian office network, and every dead node makes each
+  # health-check round longer. Also: filter / exclude-filter (regex on names),
+  # exclude-type (protocols, e.g. "vmess|ss").
+  exclude-expr:
+    - '(.network == "ws" or .network == "grpc" or .network == "httpupgrade") and (.tls or .type == "trojan") and (has("reality-opts") | not)'
   health-check:              # its interval is the one used: groups' intervals
     enable: true             # only apply to providers without a health check
     url: https://www.gstatic.com/generate_204
