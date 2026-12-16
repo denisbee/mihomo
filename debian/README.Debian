@@ -82,6 +82,8 @@ Changes in bee (git log v1.19.34..bee):
     the whole list
   - exclude-expr for providers: drop nodes by a condition on their settings
     (transport...)
+  - geo-auto-update keeps retrying after a failed first update instead of
+    stopping
 
 Building
 --------
