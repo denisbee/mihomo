@@ -66,12 +66,13 @@ Three branches of https://github.com/denisbee/mihomo:
   bee      an upstream release plus our changes as commits: the upstream
            source of this package (debian/watch)
   debian   debian/ only: this packaging
-The version is bee's `git describe --tags` with dots plus the Debian
-revision: 1.19.34.6.g279c6a41-1 is v1.19.34 plus 6 commits, the last one
-279c6a41. debian/watch names that version and that commit: uscan downloads
-GitHub's zip of the commit, never a branch tip, and repacks it as .tar.xz.
+The version is bee's `git describe --tags --match 'v*'` with dots plus the
+Debian revision: 1.19.36.6.gd00f22a5-1 is v1.19.36 plus 6 commits, the last
+one d00f22a5. debian/watch names that version and that commit: uscan
+downloads GitHub's zip of the commit, never a branch tip, and repacks it as
+.tar.xz.
 
-Changes in bee (git log v1.19.34..bee):
+Changes in bee (git log v1.19.36..bee):
   - a list refresh or config reload keeps the nodes' health-check results (it
     sent traffic to untested, mostly dead nodes for a minute or two)
   - url-test keeps its node across reloads (uint16 overflow in the tolerance
@@ -101,12 +102,15 @@ runs uscan (debian/watch).
 
 New commits on bee, or bee rebased onto a new upstream release (git fetch
 upstream --tags; git rebase vX.Y.Z): push bee, then on the debian branch
-  git describe --tags bee                 # v1.19.34-7-gabcd1234
-  dch -v 1.19.34.7.gabcd1234-1 "New upstream snapshot: ..."
+  git describe --tags --match 'v*' bee    # v1.19.36-7-gabcd1234
+  dch -v 1.19.36.7.gabcd1234-1 "New upstream snapshot: ..."
 and put the same version and commit into debian/watch:
-  opts="searchmode=plain, uversionmangle=s/.*/1.19.34.7.gabcd1234/" \
+  opts="searchmode=plain, uversionmangle=s/.*/1.19.36.7.gabcd1234/" \
   https://github.com/denisbee/mihomo/tree/abcd1234/ ...
-`uscan --report` then says "up to date". A packaging-only change bumps the
+`uscan --report` then says "up to date". Commit, and tag the commit:
+  git tag -a debian/1.19.36.7.gabcd1234 -m "mihomo 1.19.36.7.gabcd1234-1"
+(--match 'v*': upstream's lightweight Prerelease-Alpha tag can sit on the
+same commit as a release and would win.) A packaging-only change bumps the
 Debian revision (-2) and leaves debian/watch alone.
 
 Docker
